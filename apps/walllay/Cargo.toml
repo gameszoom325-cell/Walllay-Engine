@@ -1,0 +1,13 @@
+[package]
+name = "walllay-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+eframe.workspace = true
+egui.workspace = true
+tracing.workspace = true
+walllay-core.workspace = true
+walllay-runtime.workspace = true
+walllay-ui.workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "walllay-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+eframe.workspace = true
+egui.workspace = true
+rfd.workspace = true
+tracing.workspace = true
+walllay-core.workspace = true
+walllay-media.workspace = true
+walllay-platform.workspace = true
+walllay-plugins.workspace = true
+walllay-runtime.workspace = true
+walllay-scene.workspace = true
+walllay-settings.workspace = true

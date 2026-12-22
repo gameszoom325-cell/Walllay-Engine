@@ -1,0 +1,19 @@
+[package]
+name = "walllay-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+sysinfo.workspace = true
+tracing.workspace = true
+walllay-audio.workspace = true
+walllay-core.workspace = true
+walllay-media.workspace = true
+walllay-platform.workspace = true
+walllay-plugins.workspace = true
+walllay-renderer.workspace = true
+walllay-scene.workspace = true
+walllay-settings.workspace = true
