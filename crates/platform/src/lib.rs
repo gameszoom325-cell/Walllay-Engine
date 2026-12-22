@@ -263,6 +263,33 @@ pub fn probe_platform() -> PlatformStatus {
     }
 }
 
+/// Sets the native Windows desktop wallpaper behind desktop icons cleanly
+/// via `SystemParametersInfoW(SPI_SETDESKWALLPAPER)` (Win10 & Win11 24H2 safe).
+#[cfg(windows)]
+pub fn set_desktop_wallpaper(path: &std::path::Path) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER,
+    };
+    let wide: Vec<u16> = path
+        .to_string_lossy()
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    unsafe {
+        SystemParametersInfoW(
+            SPI_SETDESKWALLPAPER,
+            0,
+            wide.as_ptr() as *mut _,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ) != 0
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_desktop_wallpaper(_path: &std::path::Path) -> bool {
+    false
+}
+
 /// Ensures Windows Explorer restart recovery message ID can be registered safely.
 #[cfg(windows)]
 pub fn taskbar_created_message_id() -> u32 {

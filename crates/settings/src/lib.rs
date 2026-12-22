@@ -117,6 +117,8 @@ pub struct AppSettings {
     pub telemetry_opt_in: bool,
     pub selected_theme: String,
     pub active_wallpaper_id: Option<String>,
+    #[serde(default)]
+    pub active_wallpaper_path: Option<String>,
     pub active_paused: bool,
     pub favorites: Vec<String>,
     pub assignments: HashMap<String, DisplayAssignment>,
@@ -145,6 +147,7 @@ impl Default for AppSettings {
             telemetry_opt_in: false,
             selected_theme: "Obsidian Dark".to_string(),
             active_wallpaper_id: Some("nordic-twilight".to_string()),
+            active_wallpaper_path: None,
             active_paused: false,
             favorites: vec!["nordic-twilight".to_string()],
             assignments: HashMap::new(),

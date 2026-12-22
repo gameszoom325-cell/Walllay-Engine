@@ -3411,14 +3411,14 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "walllay-audio"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "walllay-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "directories",
@@ -3433,7 +3433,7 @@ dependencies = [
 
 [[package]]
 name = "walllay-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -3446,7 +3446,7 @@ dependencies = [
 
 [[package]]
 name = "walllay-media"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image",
  "serde",
@@ -3456,7 +3456,7 @@ dependencies = [
 
 [[package]]
 name = "walllay-platform"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "tracing",
@@ -3465,21 +3465,21 @@ dependencies = [
 
 [[package]]
 name = "walllay-plugins"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "walllay-renderer"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "walllay-runtime"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "serde",
@@ -3496,15 +3496,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "walllay-runtime-app"
+version = "0.3.0"
+dependencies = [
+ "image",
+ "tracing",
+ "walllay-core",
+ "walllay-media",
+ "walllay-platform",
+ "walllay-settings",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "walllay-scene"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "walllay-settings"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3515,7 +3528,7 @@ dependencies = [
 
 [[package]]
 name = "walllay-ui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",

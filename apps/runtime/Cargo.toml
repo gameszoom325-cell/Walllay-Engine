@@ -1,0 +1,18 @@
+[package]
+name = "walllay-runtime-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "walllay-runtime"
+path = "src/main.rs"
+
+[dependencies]
+image.workspace = true
+tracing.workspace = true
+walllay-core.workspace = true
+walllay-media.workspace = true
+walllay-platform.workspace = true
+walllay-settings.workspace = true
+windows-sys.workspace = true

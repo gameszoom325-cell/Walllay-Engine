@@ -122,8 +122,12 @@ impl WalllayRuntime {
     }
 
     pub fn apply_wallpaper(&mut self, id: &str) {
-        if self.catalog.iter().any(|w| w.id == id) {
+        if let Some(entry) = self.catalog.iter().find(|w| w.id == id).cloned() {
             self.settings.active_wallpaper_id = Some(id.to_string());
+            self.settings.active_wallpaper_path = entry
+                .file_path
+                .as_ref()
+                .map(|p| p.to_string_lossy().to_string());
             self.settings.active_paused = false;
             self.transition.trigger(if self.settings.playlist.crossfade_transition {
                 TransitionKind::Crossfade
@@ -131,8 +135,15 @@ impl WalllayRuntime {
                 TransitionKind::None
             });
             self.dirty_settings = true;
+            // Persist immediately and kick the background desktop runtime
+            if let Err(err) = self.settings.save(&self.paths.settings_file) {
+                tracing::error!(error = %err, "Failed to persist settings on apply");
+            } else {
+                self.dirty_settings = false;
+            }
+            self.ensure_background_runtime();
             if let Some(w) = self.catalog.iter().find(|w| w.id == id) {
-                self.notify(format!("Applied \"{}\"", w.title));
+                self.notify(format!("Applied \"{}\" to desktop", w.title));
             }
             tracing::info!(wallpaper_id = id, "Wallpaper applied");
         }
@@ -272,6 +283,27 @@ impl WalllayRuntime {
         };
         self.telemetry.frame_time_ms = stats.frame_time_ms;
         self.telemetry.dropped_frames = stats.dropped_frames;
+    }
+
+    /// Spawns the headless `walllay-runtime.exe` background process (detached, no console)
+    /// if located next to the UI executable. Single-instance mutex ensures no duplicates.
+    pub fn ensure_background_runtime(&self) {
+        if let Ok(cur_exe) = std::env::current_exe() {
+            if let Some(dir) = cur_exe.parent() {
+                let rt = dir.join("walllay-runtime.exe");
+                if rt.exists() {
+                    let mut cmd = std::process::Command::new(&rt);
+                    #[cfg(windows)]
+                    {
+                        use std::os::windows::process::CommandExt;
+                        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                        const DETACHED_PROCESS: u32 = 0x0000_0008;
+                        cmd.creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS);
+                    }
+                    let _ = cmd.spawn();
+                }
+            }
+        }
     }
 
     pub fn shutdown(&mut self) {

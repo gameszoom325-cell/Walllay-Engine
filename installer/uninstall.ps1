@@ -4,11 +4,16 @@ param(
 
 $ErrorActionPreference = "SilentlyContinue"
 
-# 1. Stop running instance cleanly
-Get-Process walllay-engine -ErrorAction SilentlyContinue | ForEach-Object {
-    $null = $_.CloseMainWindow()
-    Start-Sleep -Seconds 1
-    if (-not $_.HasExited) { $_.Kill() }
+# 1. Gracefully stop runtime & UI
+$stopFile = Join-Path $env:LOCALAPPDATA "Walllay\WalllayEngine\data\runtime.stop"
+if (Test-Path (Split-Path $stopFile)) { Set-Content -Path $stopFile -Value "stop" }
+Start-Sleep -Milliseconds 900
+foreach ($proc in @("walllay-engine", "walllay-runtime")) {
+    Get-Process $proc -ErrorAction SilentlyContinue | ForEach-Object {
+        $null = $_.CloseMainWindow()
+        Start-Sleep -Milliseconds 500
+        if (-not $_.HasExited) { $_.Kill() }
+    }
 }
 
 # 2. Remove shortcuts
@@ -17,7 +22,8 @@ if (Test-Path $startShortcut) { Remove-Item -Path $startShortcut -Force }
 $desktopShortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "Walllay Engine.lnk"
 if (Test-Path $desktopShortcut) { Remove-Item -Path $desktopShortcut -Force }
 
-# 3. Remove Uninstall registry entry
+# 3. Remove auto-start Run key & Uninstall registry entry
+Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "WalllayEngineRuntime"
 $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WalllayEngine"
 if (Test-Path $regPath) { Remove-Item -Path $regPath -Recurse -Force }
 
