@@ -11,3 +11,4 @@ tracing.workspace = true
 walllay-core.workspace = true
 walllay-runtime.workspace = true
 walllay-ui.workspace = true
+windows-sys.workspace = true

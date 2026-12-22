@@ -56,7 +56,7 @@ if ($CreateDesktopShortcut) {
 $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WalllayEngine"
 New-Item -Path $regPath -Force | Out-Null
 Set-ItemProperty -Path $regPath -Name "DisplayName" -Value "Walllay Engine"
-Set-ItemProperty -Path $regPath -Name "DisplayVersion" -Value "0.1.1"
+Set-ItemProperty -Path $regPath -Name "DisplayVersion" -Value "0.2.0"
 Set-ItemProperty -Path $regPath -Name "Publisher" -Value "Walllay Engine Contributors"
 Set-ItemProperty -Path $regPath -Name "InstallLocation" -Value $InstallDir
 Set-ItemProperty -Path $regPath -Name "DisplayIcon" -Value $installedExe

@@ -2,7 +2,7 @@
 ; Compile with: iscc installer\walllay-engine.iss
 
 #define MyAppName "Walllay Engine"
-#define MyAppVersion "0.1.1"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "Walllay Engine Contributors"
 #define MyAppURL "https://github.com/gameszoom325-cell/Walllay-Engine"
 #define MyAppExeName "walllay-engine.exe"
