@@ -80,7 +80,7 @@ $sizeKb = [Math]::Max(1, [int]($totalBytes / 1024))
 $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WalllayEngine"
 New-Item -Path $regPath -Force | Out-Null
 Set-ItemProperty -Path $regPath -Name "DisplayName" -Value "Walllay Engine"
-Set-ItemProperty -Path $regPath -Name "DisplayVersion" -Value "0.3.0"
+Set-ItemProperty -Path $regPath -Name "DisplayVersion" -Value "0.4.0"
 Set-ItemProperty -Path $regPath -Name "Publisher" -Value "Walllay Engine Contributors"
 Set-ItemProperty -Path $regPath -Name "InstallLocation" -Value $InstallDir
 Set-ItemProperty -Path $regPath -Name "DisplayIcon" -Value $iconPath
@@ -93,7 +93,7 @@ Set-ItemProperty -Path $regPath -Name "NoRepair" -Value 1 -Type DWord
 # 5. Register background runtime auto-start at Windows login so wallpaper restores after reboot
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "WalllayEngineRuntime" -Value "`"$installedRt`""
 
-Write-Output "Installed Walllay Engine v0.3.0 to: $InstallDir"
+Write-Output "Installed Walllay Engine v0.4.0 to: $InstallDir"
 
 if ($LaunchAfterInstall) {
     Start-Process -FilePath $installedRt -WorkingDirectory $InstallDir

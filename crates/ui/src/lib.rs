@@ -1,9 +1,12 @@
 pub mod components;
 pub mod theme;
 
+use std::collections::HashMap;
+use std::path::Path;
+
 use egui::{
     Align, Align2, Color32, CornerRadius, Frame, Layout, Margin, Pos2, Rect, RichText, ScrollArea,
-    Sense, Stroke, Ui, Vec2,
+    Sense, Stroke, TextureHandle, Ui, Vec2,
 };
 use walllay_core::{WallpaperKind, APP_NAME, APP_VERSION};
 use walllay_runtime::WalllayRuntime;
@@ -45,6 +48,7 @@ pub struct WalllayApp {
     selected_wallpaper_id: String,
     selected_monitor_idx: usize,
     last_time: f64,
+    thumb_cache: HashMap<String, TextureHandle>,
 }
 
 impl WalllayApp {
@@ -54,7 +58,8 @@ impl WalllayApp {
             .settings
             .active_wallpaper_id
             .clone()
-            .unwrap_or_else(|| "nordic-twilight".to_string());
+            .or_else(|| runtime.catalog.first().map(|w| w.id.clone()))
+            .unwrap_or_default();
         Self {
             runtime,
             screen: Screen::Library,
@@ -63,6 +68,46 @@ impl WalllayApp {
             selected_wallpaper_id: selected,
             selected_monitor_idx: 0,
             last_time: 0.0,
+            thumb_cache: HashMap::new(),
+        }
+    }
+
+    fn load_thumbnail(&mut self, ctx: &egui::Context, id: &str, path: Option<&Path>) -> Option<TextureHandle> {
+        if let Some(tex) = self.thumb_cache.get(id) {
+            return Some(tex.clone());
+        }
+        let p = path?;
+        if !p.exists() {
+            return None;
+        }
+        let img = image::open(p).ok()?.into_rgba8();
+        let size = [img.width() as usize, img.height() as usize];
+        let color = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
+        let handle = ctx.load_texture(format!("thumb_{id}"), color, egui::TextureOptions::LINEAR);
+        self.thumb_cache.insert(id.to_string(), handle.clone());
+        Some(handle)
+    }
+
+    fn paint_entry_thumbnail(
+        painter: &egui::Painter,
+        rect: Rect,
+        tex: Option<&TextureHandle>,
+        palette: [[u8; 3]; 3],
+        time: f64,
+        animated: bool,
+        rounding: u8,
+    ) {
+        if let Some(handle) = tex {
+            let uv = Rect::from_min_max(Pos2::new(0.0_f32, 0.0_f32), Pos2::new(1.0_f32, 1.0_f32));
+            painter.image(handle.id(), rect, uv, Color32::WHITE);
+            painter.rect_stroke(
+                rect,
+                CornerRadius::same(rounding),
+                Stroke::new(1.0_f32, Color32::from_white_alpha(20)),
+                egui::StrokeKind::Inside,
+            );
+        } else {
+            paint_wallpaper_art(painter, rect, palette, time, animated, rounding);
         }
     }
 
@@ -287,11 +332,41 @@ impl WalllayApp {
 
         if items.is_empty() {
             card_frame().show(ui, |ui| {
-                ui.label(
-                    RichText::new("No wallpapers match your filter.")
-                        .color(SOFT_GRAY)
-                        .size(14.0_f32),
-                );
+                ui.set_min_width(ui.available_width() - 34.0_f32);
+                ui.vertical_centered(|ui| {
+                    ui.add_space(28.0_f32);
+                    ui.label(
+                        RichText::new(if self.runtime.catalog.is_empty() {
+                            "Your wallpaper library is empty"
+                        } else {
+                            "No wallpapers match your filter"
+                        })
+                        .color(TEXT)
+                        .size(18.0_f32)
+                        .strong(),
+                    );
+                    ui.label(
+                        RichText::new("Import MP4, WebM, GIF, APNG, WebP, PNG, or JPG files to generate real thumbnails and apply them behind your desktop icons.")
+                            .color(SOFT_GRAY)
+                            .size(13.0_f32),
+                    );
+                    ui.add_space(12.0_f32);
+                    if accent_button(ui, "+ Import Wallpaper").clicked() {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .add_filter(
+                                "Wallpapers",
+                                &[
+                                    "mp4", "webm", "mkv", "mov", "avi", "gif", "apng", "webp",
+                                    "png", "jpg", "jpeg", "bmp",
+                                ],
+                            )
+                            .pick_file()
+                        {
+                            self.runtime.import_local_file(&path);
+                        }
+                    }
+                    ui.add_space(28.0_f32);
+                });
             });
             return;
         }
@@ -309,10 +384,19 @@ impl WalllayApp {
         let card_inner_w = (card_outer_w - 34.0_f32).max(160.0_f32);
         let art_h = (card_inner_w * 0.5625_f32).clamp(112.0_f32, 190.0_f32);
 
+        let mut pending_apply: Option<String> = None;
+        let mut pending_remove: Option<String> = None;
+        let ctx_clone = ui.ctx().clone();
+
         egui::Grid::new("walllay_library_grid")
             .spacing(Vec2::new(gap, gap))
             .show(ui, |ui| {
                 for (i, item) in items.iter().enumerate() {
+                    let tex = self.load_thumbnail(
+                        &ctx_clone,
+                        &item.id,
+                        item.thumbnail_path.as_deref(),
+                    );
                     let is_active = self
                         .runtime
                         .settings
@@ -330,9 +414,10 @@ impl WalllayApp {
                             Vec2::new(card_inner_w, art_h),
                             Sense::click(),
                         );
-                        paint_wallpaper_art(
+                        Self::paint_entry_thumbnail(
                             ui.painter(),
                             art,
+                            tex.as_ref(),
                             item.palette,
                             time,
                             is_active,
@@ -373,8 +458,9 @@ impl WalllayApp {
                                 ui.add(
                                     egui::Label::new(
                                         RichText::new(format!(
-                                            "{} • {}",
+                                            "{} • {} • {}",
                                             item.resolution,
+                                            item.duration_label,
                                             item.kind.label()
                                         ))
                                         .color(SOFT_GRAY)
@@ -384,6 +470,19 @@ impl WalllayApp {
                                 );
                             });
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            RichText::new("🗑").color(SOFT_GRAY).size(12.5_f32),
+                                        )
+                                        .fill(Color32::TRANSPARENT)
+                                        .stroke(Stroke::NONE),
+                                    )
+                                    .on_hover_text("Remove from library")
+                                    .clicked()
+                                {
+                                    pending_remove = Some(item.id.clone());
+                                }
                                 let fav = self.runtime.settings.is_favorite(&item.id);
                                 if ui
                                     .add(
@@ -402,12 +501,38 @@ impl WalllayApp {
                                 }
                             });
                         });
+                        ui.add_space(6.0_f32);
+                        if ui
+                            .add_sized(
+                                [card_inner_w, 30.0_f32],
+                                egui::Button::new(
+                                    RichText::new(if is_active { "Applied" } else { "▶ Apply" })
+                                        .color(if is_active { SOFT_GRAY } else { ON_ACCENT })
+                                        .size(12.5_f32)
+                                        .strong(),
+                                )
+                                .fill(if is_active { HOVER } else { ACCENT })
+                                .stroke(Stroke::NONE)
+                                .corner_radius(CornerRadius::same(RADIUS_MD)),
+                            )
+                            .clicked()
+                        {
+                            pending_apply = Some(item.id.clone());
+                        }
                     });
                     if (i + 1) % cols == 0 {
                         ui.end_row();
                     }
                 }
             });
+
+        if let Some(id) = pending_apply {
+            self.runtime.apply_wallpaper(&id);
+        }
+        if let Some(id) = pending_remove {
+            self.thumb_cache.remove(&id);
+            self.runtime.remove_wallpaper(&id);
+        }
     }
 
     fn render_preview(&mut self, ui: &mut Ui, time: f64) {
@@ -457,6 +582,9 @@ impl WalllayApp {
         let left_w = (avail - right_w - 20.0_f32).max(360.0_f32);
         let hero_h = (left_w * 0.5625_f32).clamp(260.0_f32, 460.0_f32);
 
+        let ctx_clone = ui.ctx().clone();
+        let hero_tex = self.load_thumbnail(&ctx_clone, &item.id, item.thumbnail_path.as_deref());
+
         ui.horizontal_top(|ui| {
             ui.allocate_ui_with_layout(
                 Vec2::new(left_w, hero_h + 120.0_f32),
@@ -464,7 +592,15 @@ impl WalllayApp {
                 |ui| {
                     let (art, _) =
                         ui.allocate_exact_size(Vec2::new(left_w, hero_h), Sense::hover());
-                    paint_wallpaper_art(ui.painter(), art, item.palette, time, true, RADIUS_LG);
+                    Self::paint_entry_thumbnail(
+                        ui.painter(),
+                        art,
+                        hero_tex.as_ref(),
+                        item.palette,
+                        time,
+                        true,
+                        RADIUS_LG,
+                    );
                     ui.add_space(12.0_f32);
                     card_frame().show(ui, |ui| {
                         ui.set_width(left_w - 34.0_f32);
@@ -478,6 +614,7 @@ impl WalllayApp {
                             tag_chip(ui, &item.author);
                             tag_chip(ui, item.kind.label());
                             tag_chip(ui, &item.resolution);
+                            tag_chip(ui, &item.duration_label);
                             tag_chip(ui, &format!("{} FPS", item.fps));
                             tag_chip(ui, &format!("{:.1} MB", item.size_mb));
                         });

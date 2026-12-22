@@ -1,6 +1,6 @@
 ; Inno Setup Script for Walllay Engine v0.3.0
 #define MyAppName "Walllay Engine"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.4.0"
 #define MyAppPublisher "Walllay Engine Contributors"
 #define MyAppURL "https://github.com/gameszoom325-cell/Walllay-Engine"
 #define MyAppExeName "walllay-engine.exe"

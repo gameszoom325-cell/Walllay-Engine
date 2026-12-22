@@ -5,8 +5,8 @@ use sysinfo::{ProcessesToUpdate, System};
 use walllay_audio::AudioReactiveEngine;
 use walllay_core::{AppPaths, CoreError};
 use walllay_media::{
-    detect_media_capabilities, inspect_import_file, starter_catalog, MediaCapabilities,
-    WallpaperEntry,
+    detect_media_capabilities, import_wallpaper_to_library, remove_wallpaper_from_library,
+    scan_library, MediaCapabilities, WallpaperEntry,
 };
 use walllay_platform::{probe_platform, PlatformStatus};
 use walllay_plugins::{starter_plugins, PluginEntry};
@@ -55,7 +55,7 @@ impl WalllayRuntime {
         let settings = AppSettings::load_or_default(&paths.settings_file);
         let platform = probe_platform();
         let media_caps = detect_media_capabilities();
-        let catalog = starter_catalog();
+        let catalog = scan_library(&paths.wallpapers_dir);
         let pets = starter_pets();
         let widgets = starter_widgets();
         let plugins = starter_plugins();
@@ -161,17 +161,39 @@ impl WalllayRuntime {
     }
 
     pub fn import_local_file(&mut self, path: &Path) -> bool {
-        if let Some(entry) = inspect_import_file(path) {
-            let id = entry.id.clone();
+        match import_wallpaper_to_library(path, &self.paths.wallpapers_dir) {
+            Ok(entry) => {
+                let id = entry.id.clone();
+                let title = entry.title.clone();
+                self.catalog.insert(0, entry);
+                self.apply_wallpaper(&id);
+                self.notify(format!("Imported \"{title}\""));
+                true
+            }
+            Err(err) => {
+                tracing::error!(error = %err, path = %path.display(), "Wallpaper import failed");
+                self.notify(format!("Import failed: {err}"));
+                false
+            }
+        }
+    }
+
+    pub fn remove_wallpaper(&mut self, id: &str) {
+        if let Some(pos) = self.catalog.iter().position(|w| w.id == id) {
+            let entry = self.catalog.remove(pos);
             let title = entry.title.clone();
-            self.catalog.retain(|w| w.id != id);
-            self.catalog.insert(0, entry);
-            self.apply_wallpaper(&id);
-            self.notify(format!("Imported \"{}\"", title));
-            true
-        } else {
-            self.notify("Unsupported file format");
-            false
+            if let Err(err) = remove_wallpaper_from_library(&entry) {
+                tracing::error!(error = %err, id = %id, "Failed removing wallpaper from disk");
+            }
+            if self.settings.active_wallpaper_id.as_deref() == Some(id) {
+                self.settings.active_wallpaper_id = None;
+                self.settings.active_wallpaper_path = None;
+                self.dirty_settings = true;
+            }
+            self.settings.favorites.retain(|f| f != id);
+            self.settings.playlist.queue.retain(|q| q != id);
+            self.dirty_settings = true;
+            self.notify(format!("Removed \"{title}\""));
         }
     }
 

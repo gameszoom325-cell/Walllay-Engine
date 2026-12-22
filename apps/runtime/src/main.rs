@@ -97,21 +97,30 @@ fn ensure_wallpaper_image(paths: &AppPaths, settings: &AppSettings) -> Option<Pa
     }
 
     let active_id = settings.active_wallpaper_id.as_deref()?;
-    let catalog = walllay_media::starter_catalog();
-    if let Some(entry) = catalog.iter().find(|w| w.id == active_id) {
+    let library = walllay_media::scan_library(&paths.wallpapers_dir);
+    if let Some(entry) = library.iter().find(|w| w.id == active_id) {
         if let Some(ref fp) = entry.file_path {
             if fp.exists() {
-                return Some(fp.clone());
+                let ext = fp
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if matches!(ext.as_str(), "mp4" | "mkv" | "webm" | "mov" | "avi" | "m4v") {
+                    let target = paths.cache_dir.join(format!("{}.bmp", entry.id));
+                    if target.exists() || extract_video_frame(fp, &target) {
+                        return Some(target);
+                    }
+                } else {
+                    return Some(fp.clone());
+                }
             }
         }
-        let target = paths.cache_dir.join(format!("{}.bmp", entry.id));
-        if !target.exists() {
-            if let Err(err) = render_palette_bmp(&target, entry.palette) {
-                tracing::error!(error = %err, "Failed rendering starter wallpaper BMP");
-                return None;
+        if let Some(ref tp) = entry.thumbnail_path {
+            if tp.exists() {
+                return Some(tp.clone());
             }
         }
-        return Some(target);
     }
 
     None
